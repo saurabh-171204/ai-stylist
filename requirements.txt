@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+python-dotenv
+google-genai
+gradio_client
+Pillow
+pydantic
+supabase

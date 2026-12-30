@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal AI Stylist</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-hover: #222631;
+      --border: #2a2f3d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .status-pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 16px 24px 0;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface); }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #2d3240; }
+    .btn-success { background: var(--success); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    select, input[type="number"], input[type="text"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .filter-group { display: flex; gap: 8px; }
+    .filter-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .item-img-wrap {
+      background: radial-gradient(circle, #2a2f3d 0%, #161920 100%);
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+    }
+    .item-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .badge.clean { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .badge.dirty { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .item-info { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .item-name { font-weight: 600; font-size: 0.95rem; }
+    .item-meta { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      margin-bottom: 16px;
+    }
+    .upload-box:hover { border-color: var(--accent); }
+    .upload-box img { max-height: 220px; border-radius: 10px; margin-top: 12px; }
+
+    .outfit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 16px;
+    }
+    .outfit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .outfit-thumbs {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 8px 0;
+    }
+    .outfit-thumb {
+      background: #13161d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      width: 85px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .outfit-thumb img { width: 70px; height: 70px; object-fit: contain; }
+    .outfit-thumb span { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .outfit-reason { font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+
+    .tryon-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .tryon-layout { grid-template-columns: 1fr; }
+    }
+    .tryon-preview {
+      background: #13161d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      position: relative;
+      overflow: hidden;
+    }
+    .tryon-preview img.result-img { max-width: 100%; max-height: 460px; border-radius: 10px; }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Personal AI Stylist</h1>
+    <span class="status-pill" id="apiStatus">Checking backend...</span>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="outfit">Today's Outfit</button>
+    <button class="tab-btn" data-tab="wardrobe">Wardrobe Closet</button>
+    <button class="tab-btn" data-tab="upload">Upload Item</button>
+    <button class="tab-btn" data-tab="tryon">Virtual Try-On</button>
+  </nav>
+
+  <main>
+    <section id="tab-outfit" class="tab-content active">
+      <div class="card toolbar" style="margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <label for="occasionSelect" style="font-size: 0.9rem; color: var(--muted);">Occasion:</label>
+          <select id="occasionSelect">
+            <option value="casual">Casual</option>
+            <option value="smart casual">Smart Casual</option>
+            <option value="everyday">Everyday / College</option>
+            <option value="formal">Formal / Office</option>
+            <option value="party">Party / Evening</option>
+            <option value="gym">Gym / Athleisure</option>
+          </select>
+          <button class="btn" id="generateOutfitBtn">Generate Outfits</button>
+        </div>
+        <div id="weatherBadge" style="font-size: 0.88rem; color: var(--muted);"></div>
+      </div>
+
+      <div id="outfitResults" class="outfit-grid">
+        <div class="card" style="color: var(--muted);">
+          Pick an occasion and click <strong>Generate Outfits</strong> to get weather-matched suggestions from your clean wardrobe.
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-wardrobe" class="tab-content">
+      <div class="toolbar">
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="">All</button>
+          <button class="filter-btn" data-filter="clean">Clean</button>
+          <button class="filter-btn" data-filter="dirty">Dirty</button>
+        </div>
+        <button class="btn btn-secondary" id="resetLaundryBtn">Reset All Laundry</button>
+      </div>
+      <div id="wardrobeGrid" class="grid"></div>
+    </section>
+
+    <section id="tab-upload" class="tab-content">
+      <div class="card" style="max-width: 540px; margin: 0 auto;">
+        <h2 style="font-size: 1.1rem; margin-bottom: 14px;">Add New Clothing Item</h2>
+        <div class="upload-box" id="dropZone">
+          <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+          <p id="dropText" style="color: var(--muted);">Click or drag &amp; drop a photo of your shirt, jeans, or shoes</p>
+          <img id="previewImg" style="display: none;" />
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <input type="number" id="priceInput" placeholder="Price (₹, optional)" style="flex: 1;" />
+          <select id="uploadRotateSelect" title="Rotate if sideways">
+            <option value="0">0°</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+          <button class="btn" id="uploadBtn" disabled>Upload &amp; Auto-Tag</button>
+        </div>
+        <div id="uploadResult" style="margin-top: 16px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-tryon" class="tab-content">
+      <div class="tryon-layout">
+        <div class="card">
+          <h2 style="font-size: 1.1rem; margin-bottom: 10px;">1. Pick a Wardrobe Item</h2>
+          <select id="tryonGarmentSelect" style="width: 100%; margin-bottom: 12px;">
+            <option value="">Loading wardrobe...</option>
+          </select>
+
+          <input type="text" id="tryonDescInput" placeholder="Garment description (e.g., black faux leather jacket)" style="width: 100%; margin-bottom: 12px;" />
+
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+            <label for="tryonRotateSelect" style="font-size: 0.85rem; color: var(--muted);">Fix sideways garment:</label>
+            <select id="tryonRotateSelect" style="flex: 1;">
+              <option value="0">No rotation (0°)</option>
+              <option value="90">Rotate 90° clockwise</option>
+              <option value="180">Rotate 180°</option>
+              <option value="270">Rotate 270° clockwise</option>
+            </select>
+          </div>
+
+          <h2 style="font-size: 1.1rem; margin-bottom: 10px;">2. Upload Your Photo</h2>
+          <div class="upload-box" id="personDropZone" style="padding: 20px;">
+            <input type="file" id="personFileInput" accept="image/*" style="display: none;" />
+            <p id="personDropText" style="color: var(--muted); font-size: 0.88rem;">Upload a straight standing photo (waist-up or full-body)</p>
+            <img id="personPreviewImg" style="display: none; max-height: 180px;" />
+          </div>
+          <button class="btn" id="runTryonBtn" style="width: 100%;">Generate AI Virtual Try-On (~30–60s)</button>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size: 1.1rem; margin-bottom: 14px;">Preview</h2>
+          <div class="tryon-preview" id="tryonResultBox">
+            Select a garment, upload your standing photo, and click <strong>Generate AI Virtual Try-On</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const API_BASE =
+      window.location.protocol === "file:"
+        ? "http://127.0.0.1:8000"
+        : window.location.origin;
+    let allItemsMap = {};
+    let currentFilter = "";
+    let selectedFile = null;
+    let personFile = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 3500);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+      document.querySelector(`.tab-btn[data-tab="${tabName}"]`).classList.add("active");
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      if (tabName === "wardrobe") loadWardrobe(currentFilter);
+      if (tabName === "tryon") populateTryonDropdown();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    async function checkBackend() {
+      const el = document.getElementById("apiStatus");
+      try {
+        const res = await fetch(`${API_BASE}/`);
+        if (res.ok) {
+          el.textContent = "Backend Online";
+          el.style.color = "var(--success)";
+          el.style.background = "rgba(16,185,129,0.15)";
+          el.style.borderColor = "rgba(16,185,129,0.3)";
+          return;
+        }
+        throw new Error("Bad response");
+      } catch {
+        el.textContent = "Backend Offline";
+        el.style.color = "var(--danger)";
+        el.style.background = "rgba(239,68,68,0.15)";
+        el.style.borderColor = "rgba(239,68,68,0.3)";
+      }
+    }
+
+    function populateTryonDropdown(selectedUrl = "") {
+      const sel = document.getElementById("tryonGarmentSelect");
+      const items = Object.values(allItemsMap);
+      if (!items.length) {
+        sel.innerHTML = `<option value="">No items uploaded yet</option>`;
+        return;
+      }
+      sel.innerHTML = items
+        .map((i) => `<option value="${i.image_url}" data-desc="${i.primary_color} ${i.name}" ${i.image_url === selectedUrl ? "selected" : ""}>${i.name} (${i.category})</option>`)
+        .join("");
+      const chosen = sel.options[sel.selectedIndex];
+      if (chosen && chosen.dataset.desc) {
+        document.getElementById("tryonDescInput").value = chosen.dataset.desc;
+      }
+    }
+
+    document.getElementById("tryonGarmentSelect").addEventListener("change", (e) => {
+      const chosen = e.target.options[e.target.selectedIndex];
+      if (chosen && chosen.dataset.desc) {
+        document.getElementById("tryonDescInput").value = chosen.dataset.desc;
+      }
+    });
+
+    function openTryonWithItem(itemUrl, itemDesc) {
+      switchTab("tryon");
+      populateTryonDropdown(itemUrl);
+      document.getElementById("tryonDescInput").value = itemDesc;
+    }
+
+    async function loadWardrobe(status = "") {
+      try {
+        const url = status ? `${API_BASE}/wardrobe?status=${status}` : `${API_BASE}/wardrobe`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const items = data.items || [];
+
+        if (!status) {
+          allItemsMap = {};
+          items.forEach((i) => (allItemsMap[i.id] = i));
+        }
+
+        const grid = document.getElementById("wardrobeGrid");
+        if (!items.length) {
+          grid.innerHTML = `<div class="card" style="color: var(--muted);">No items found. Head to <strong>Upload Item</strong> to add clothes!</div>`;
+          return;
+        }
+
+        grid.innerHTML = items.map((i) => `
+          <div class="item-card">
+            <div class="item-img-wrap">
+              <span class="badge ${i.status}">${i.status}</span>
+              <img src="${i.image_url}" alt="${i.name}" loading="lazy" />
+            </div>
+            <div class="item-info">
+              <div class="item-name">${i.name}</div>
+              <div class="item-meta">
+                <span class="color-dot" style="background:${i.color_hex || '#666'}"></span>
+                ${i.primary_color} • ${i.category}
+              </div>
+              <div class="item-meta">${i.fabric} • Formality ${i.formality}/10</div>
+              <div class="item-meta" style="margin-bottom:6px;">Wears: ${i.wear_count || 0}/${i.max_wears_before_wash || 1}${i.price ? ` • ₹${i.price}` : ""}</div>
+              <div style="display:flex; gap:6px; margin-top:auto;">
+                <button class="btn btn-secondary btn-sm" style="flex:1;" onclick='openTryonWithItem(${JSON.stringify(i.image_url)}, ${JSON.stringify(i.primary_color + " " + i.name)})'>
+                  Try On
+                </button>
+                <button class="btn btn-secondary btn-sm" style="color:var(--danger); border-color:rgba(239,68,68,0.35);" onclick='deleteItem(${JSON.stringify(i.id)}, ${JSON.stringify(i.name)})'>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        showToast("Backend offline or failed to load wardrobe.");
+      }
+    }
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        loadWardrobe(currentFilter);
+      });
+    });
+
+    document.getElementById("resetLaundryBtn").addEventListener("click", async () => {
+      const res = await fetch(`${API_BASE}/laundry/reset`, { method: "POST" });
+      const data = await res.json();
+      showToast(`Reset ${data.reset_count} item(s) to clean!`);
+      loadWardrobe(currentFilter);
+    });
+
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const previewImg = document.getElementById("previewImg");
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      selectedFile = e.target.files[0];
+      if (!selectedFile) return;
+      previewImg.src = URL.createObjectURL(selectedFile);
+      previewImg.style.display = "inline-block";
+      document.getElementById("dropText").textContent = selectedFile.name;
+      uploadBtn.disabled = false;
+    });
+
+    uploadBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Processing (BG + Tagging)...";
+      const resultBox = document.getElementById("uploadResult");
+      resultBox.innerHTML = `<p style="color: var(--muted); font-size: 0.9rem;">Removing background and tagging with Gemini...</p>`;
+
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      const priceVal = document.getElementById("priceInput").value;
+      const rotateVal = document.getElementById("uploadRotateSelect").value;
+      const params = new URLSearchParams();
+      if (priceVal) params.set("price", priceVal);
+      if (rotateVal && rotateVal !== "0") params.set("rotate", rotateVal);
+      const url = params.toString() ? `${API_BASE}/upload-item?${params.toString()}` : `${API_BASE}/upload-item`;
+
+      try {
+        const res = await fetch(url, { method: "POST", body: formData });
+        if (!res.ok) throw new Error(await res.text());
+        const { item } = await res.json();
+        allItemsMap[item.id] = item;
+        resultBox.innerHTML = `
+          <div style="display:flex; gap:14px; align-items:center; background:var(--bg); padding:12px; border-radius:10px; border:1px solid var(--border);">
+            <img src="${item.image_url}" style="width:72px; height:72px; object-fit:contain; background:#1c2029; border-radius:8px; padding:4px;" />
+            <div>
+              <div style="font-weight:600;">${item.name}</div>
+              <div style="font-size:0.82rem; color:var(--muted);">${item.primary_color} • ${item.category} • ${item.fabric}</div>
+              <div style="font-size:0.8rem; color:var(--success); margin-top:4px;">Saved to wardrobe!</div>
+            </div>
+          </div>`;
+        showToast(`Added "${item.name}"!`);
+      } catch (err) {
+        resultBox.innerHTML = `<p style="color: var(--danger); font-size: 0.9rem;">Upload failed: ${err.message}</p>`;
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "Upload & Auto-Tag";
+      }
+    });
+
+    const personDropZone = document.getElementById("personDropZone");
+    const personFileInput = document.getElementById("personFileInput");
+    const personPreviewImg = document.getElementById("personPreviewImg");
+
+    personDropZone.addEventListener("click", () => personFileInput.click());
+    personFileInput.addEventListener("change", (e) => {
+      personFile = e.target.files[0];
+      if (!personFile) return;
+      personPreviewImg.src = URL.createObjectURL(personFile);
+      personPreviewImg.style.display = "inline-block";
+      document.getElementById("personDropText").textContent = personFile.name;
+    });
+
+    document.getElementById("runTryonBtn").addEventListener("click", async () => {
+      const garmentUrl = document.getElementById("tryonGarmentSelect").value;
+      const garmentDesc = document.getElementById("tryonDescInput").value || "clothing item";
+      const garmentRotate = document.getElementById("tryonRotateSelect").value || "0";
+      const resultBox = document.getElementById("tryonResultBox");
+      const btn = document.getElementById("runTryonBtn");
+
+      if (!personFile) {
+        showToast("Upload your photo first!");
+        return;
+      }
+      if (!garmentUrl) {
+        showToast("Select a garment from your wardrobe!");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Generating Try-On (~30–60s)...";
+      resultBox.innerHTML = `<p>Running virtual try-on on Hugging Face...</p>`;
+
+      const formData = new FormData();
+      formData.append("person_image", personFile);
+      formData.append("garment_url", garmentUrl);
+      formData.append("garment_description", garmentDesc);
+      formData.append("garment_rotate", garmentRotate);
+
+      try {
+        const res = await fetch(`${API_BASE}/try-on`, { method: "POST", body: formData });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        resultBox.innerHTML = `<img class="result-img" src="${data.tryon_url}" alt="Virtual Try-On Result" />`;
+        showToast("Virtual try-on ready!");
+      } catch (err) {
+        resultBox.innerHTML = `<p style="color: var(--danger);">Try-on failed: ${err.message}</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate AI Virtual Try-On (~30–60s)";
+      }
+    });
+
+    document.getElementById("generateOutfitBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("generateOutfitBtn");
+      const occasion = document.getElementById("occasionSelect").value;
+      const container = document.getElementById("outfitResults");
+      btn.disabled = true;
+      btn.textContent = "Styling...";
+      container.innerHTML = `<div class="card" style="color: var(--muted);">Generating your best ${occasion} looks...</div>`;
+
+      try {
+        await loadWardrobe("");
+        const res = await fetch(`${API_BASE}/daily-outfit?occasion=${encodeURIComponent(occasion)}`);
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        document.getElementById("weatherBadge").textContent = `Live Weather: ${data.weather_summary}`;
+
+        container.innerHTML = data.outfits.map((outfit) => {
+          const thumbs = (outfit.item_ids || []).map((id) => {
+            const item = allItemsMap[id];
+            if (!item) return "";
+            return `
+              <div class="outfit-thumb">
+                <img src="${item.image_url}" alt="${item.name}" />
+                <span>${item.name}</span>
+              </div>`;
+          }).join("");
+
+          const hasItems = outfit.item_ids && outfit.item_ids.length > 0;
+          return `
+            <div class="outfit-card">
+              <h3 style="font-size: 1.05rem;">${outfit.outfit_name}</h3>
+              ${thumbs ? `<div class="outfit-thumbs">${thumbs}</div>` : ""}
+              <p class="outfit-reason">${outfit.reasoning}</p>
+              ${hasItems ? `
+                <button class="btn btn-success" onclick='markWorn(${JSON.stringify(outfit.item_ids)}, "${occasion}", "${data.weather_summary}")'>
+                  Wear This Outfit
+                </button>` : ""}
+            </div>`;
+        }).join("");
+      } catch (err) {
+        container.innerHTML = `<div class="card" style="color: var(--danger);">Error: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Outfits";
+      }
+    });
+
+    async function markWorn(itemIds, occasion, weather) {
+      const res = await fetch(`${API_BASE}/wear`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_ids: itemIds, occasion, weather_summary: weather }),
+      });
+      if (res.ok) {
+        showToast("Outfit logged! Wear counts updated.");
+        loadWardrobe("");
+      } else {
+        showToast("Failed to log outfit.");
+      }
+    }
+
+    async function deleteItem(itemId, itemName) {
+      if (!confirm(`Delete "${itemName}" from your wardrobe?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/wardrobe/${encodeURIComponent(itemId)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) throw new Error(await res.text());
+        delete allItemsMap[itemId];
+        showToast(`Deleted "${itemName}".`);
+        loadWardrobe(currentFilter);
+      } catch (err) {
+        showToast(`Delete failed: ${err.message}`);
+      }
+    }
+
+    if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    checkBackend();
+    loadWardrobe("");
+  </script>
+</body>
+</html>
+```[cite: 3]
+
+Save `index.html` (`Ctrl + S`), then open `[http://127.0.0.1:8000/app](http://127.0.0.1:8000/app)` in Chrome and verify `/manifest.json` and `/sw.js` load with no 404s. Ready for **Step 4: Push to GitHub and create the Render Web Service**?
