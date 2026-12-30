@@ -714,6 +714,3 @@ def mark_outfit_worn(req: WearRequest):
 def reset_laundry():
     res = supabase.table("wardrobe_items").update({"status": "clean", "wear_count": 0}).eq("status", "dirty").execute()
     return {"reset_count": len(res.data)}
-```[cite: 2]
-
-Save `main.py` (`Ctrl + S`), then check `[http://127.0.0.1:8000/app](http://127.0.0.1:8000/app)` in Chrome. Ready for **Step 3: Dynamic `API_BASE` and service worker registration in `index.html`**?
